@@ -56,3 +56,7 @@ To cite this repository in publications:
   note = {GitHub repository},
 }
 ```
+
+## Documentation CI test
+
+This test intentionally links to an [absent local file](./docs-ci-test-intentionally-missing.md).
