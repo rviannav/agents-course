@@ -1,0 +1,65 @@
+name: Validate documentation
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-validation-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Markdown and links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Find changed Markdown files
+        id: docs
+        shell: bash
+        run: |
+          matches="$RUNNER_TEMP/docs-validation-matches"
+          files="$RUNNER_TEMP/docs-validation-files"
+          # The first parent of the pull request merge commit is its base.
+          git diff --name-only --diff-filter=ACMRT -z HEAD^1 HEAD -- \
+            '*.md' '*.markdown' '*.mdx' > "$matches"
+          : > "$files"
+          while IFS= read -r -d '' file; do
+            if [[ "$file" == *$'\n'* || "$file" == *$'\r'* || -L "$file" ]]; then
+              echo "::error::Markdown files must be regular files with single-line paths."
+              exit 1
+            fi
+            printf './%s\n' "$file" >> "$files"
+          done < "$matches"
+
+          if [[ -s "$files" ]]; then
+            delimiter="DOCS_$(uuidgen)"
+            {
+              echo 'present=true'
+              echo "files<<$delimiter"
+              cat "$files"
+              echo "$delimiter"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Lint Markdown and MDX
+        if: steps.docs.outputs.present == 'true'
+        uses: DavidAnson/markdownlint-cli2-action@21c1be1b93ad9ed58fa840aacc3f279cde2a72ff # v24
+        with:
+          config: .github/markdownlint-cli2.jsonc
+          globs: ${{ steps.docs.outputs.files }}
+
+      - name: Check local and external links
+        if: ${{ !cancelled() && steps.docs.outputs.present == 'true' }}
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
+        with:
+          args: --no-progress --exclude-all-private --max-retries 2 --timeout 15 --files-from "${{ runner.temp }}/docs-validation-files"
+          fail: true
+          failIfEmpty: false
