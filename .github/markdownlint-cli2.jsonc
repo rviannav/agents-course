@@ -1,0 +1,8 @@
+{
+  "config": {
+    "default": false,
+    "MD011": true,
+    "MD039": true,
+    "MD042": true
+  }
+}
