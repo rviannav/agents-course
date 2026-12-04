@@ -56,3 +56,7 @@ To cite this repository in publications:
   note = {GitHub repository},
 }
 ```
+
+## Documentation CI test
+
+This test links to the repository's [license](./LICENSE) to verify documentation checks.
