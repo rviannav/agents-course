@@ -59,4 +59,4 @@ To cite this repository in publications:
 
 ## Documentation CI test
 
-This test intentionally links to an [absent local file](./docs-ci-test-intentionally-missing.md).
+This test links to the repository's [license](./LICENSE) to verify documentation checks.
